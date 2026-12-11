@@ -1,8 +1,6 @@
 import java.awt.BorderLayout;
-import java.awt.Button;
 import java.awt.Container;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
@@ -34,6 +32,10 @@ import java.awt.Component;
 import javax.swing.BorderFactory;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
+
+import java.awt.GridLayout;
+import javax.swing.JButton;
+import javax.swing.JDialog;
 
 public class SweetShop {
     JScrollPane scrollPane;
@@ -302,64 +304,7 @@ public class SweetShop {
     }
 
     private void createNew() {
-
-        // Създаване на прозореца
-        JFrame frame = new JFrame("Create new");
-        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-
-        // Създаване на компонентите
-        JPanel contentPane = new JPanel(new FlowLayout());
-
-        contentPane.add(new JLabel("ID"));
-        JTextField tfId = new JTextField(3);
-        contentPane.add(tfId);
-
-        contentPane.add(new JLabel("Name"));
-        JTextField tfName = new JTextField(15);
-        contentPane.add(tfName);
-
-        contentPane.add(new JLabel("Category"));
-        JTextField tfCategory = new JTextField(12);
-        contentPane.add(tfCategory);
-
-        contentPane.add(new JLabel("Price"));
-        JTextField tfPrice = new JTextField(5);
-        contentPane.add(tfPrice);
-
-        contentPane.add(new JLabel("Qty"));
-        JTextField tfQty = new JTextField(3);
-        contentPane.add(tfQty);
-
-        // Създаване на бутон за добавяне
-        Button bInsert = new Button("Insert");
-
-        bInsert.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                try {
-                    if (insertData(
-                            Integer.parseInt(tfId.getText()),
-                            tfName.getText(),
-                            tfCategory.getText(),
-                            Float.parseFloat(tfPrice.getText()),
-                            Integer.parseInt(tfQty.getText()))) {
-
-                        frame.dispose();
-                        refreshTable();
-                    }
-                } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(
-                            scrollPane, ex.toString());
-                }
-            }
-        });
-
-        contentPane.add(bInsert);
-        frame.add(contentPane);
-
-        frame.pack();
-        frame.setLocationRelativeTo(null);
-        frame.setVisible(true);
+        showDessertForm(-1);
     }
 
     private boolean insertData(int id, String name,
@@ -444,73 +389,10 @@ public class SweetShop {
 
         row = table.convertRowIndexToModel(row);
 
-        TableModel model = table.getModel();
-
-        int id = Integer.parseInt(
-                model.getValueAt(row, 0).toString());
-
-        // Полета с текущите данни
-        JTextField tfName = new JTextField(
-                model.getValueAt(row, 1).toString());
-
-        JTextField tfCategory = new JTextField(
-                model.getValueAt(row, 2).toString());
-
-        JTextField tfPrice = new JTextField(
-                model.getValueAt(row, 3).toString());
-
-        JTextField tfQty = new JTextField(
-                model.getValueAt(row, 4).toString());
-
-        // Създаване на панел за редактиране
-        JPanel panel = new JPanel(
-                new java.awt.GridLayout(4, 2, 10, 10));
-
-        panel.add(new JLabel("Name"));
-        panel.add(tfName);
-
-        panel.add(new JLabel("Category"));
-        panel.add(tfCategory);
-
-        panel.add(new JLabel("Price"));
-        panel.add(tfPrice);
-
-        panel.add(new JLabel("Qty"));
-        panel.add(tfQty);
-
-        int option = JOptionPane.showConfirmDialog(
-                scrollPane, panel, "Edit dessert",
-                JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE);
-
-        if (option != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        try {
-            String name = tfName.getText().trim();
-            String category = tfCategory.getText().trim();
-            double price = Double.parseDouble(tfPrice.getText());
-            int qty = Integer.parseInt(tfQty.getText());
-
-            if (name.isEmpty() || category.isEmpty()
-                    || !Double.isFinite(price)
-                    || price < 0 || qty < 0) {
-
-                JOptionPane.showMessageDialog(
-                        scrollPane, "Please enter valid values.");
-                return;
-            }
-
-            updateData(id, name, category, price, qty);
-
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(
-                    scrollPane, "Please enter valid numbers.");
-        }
+        showDessertForm(row);
     }
 
-    private void updateData(int id, String name,
+    private boolean updateData(int id, String name,
             String category, double price, int qty) {
 
         try (
@@ -529,15 +411,200 @@ public class SweetShop {
             pstmt.setInt(4, qty);
             pstmt.setInt(5, id);
 
-            pstmt.executeUpdate();
+            int affectedRows = pstmt.executeUpdate();
             pstmt.close();
 
-            refreshTable();
+            return affectedRows > 0;
 
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(
                     scrollPane, ex.toString());
         }
+
+        return false;
+    }
+
+    private void showDessertForm(int row) {
+
+        boolean editing = row != -1;
+
+        // Цветова тема
+        Color cream = new Color(255, 245, 235);
+        Color pink = new Color(244, 214, 223);
+        Color brown = new Color(98, 67, 56);
+        Color rose = new Color(201, 128, 150);
+
+        // Създаване на прозореца
+        JDialog frame = new JDialog(
+                JOptionPane.getFrameForComponent(scrollPane),
+                editing ? "Edit dessert" : "Create new",
+                true);
+
+        frame.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+
+        JPanel contentPane = new JPanel(new BorderLayout(0, 20));
+        contentPane.setBackground(cream);
+        contentPane.setBorder(
+                BorderFactory.createEmptyBorder(20, 25, 20, 25));
+
+        // Заглавна част
+        JPanel header = new JPanel(new BorderLayout(0, 5));
+        header.setBackground(pink);
+        header.setBorder(
+                BorderFactory.createEmptyBorder(20, 15, 20, 15));
+
+        JLabel title = new JLabel(
+                editing ? "Edit Dessert" : "New Dessert");
+
+        title.setFont(new Font("Serif", Font.BOLD, 28));
+        title.setForeground(brown);
+        title.setHorizontalAlignment(SwingConstants.CENTER);
+
+        JLabel subtitle = new JLabel(
+                editing ? "Update product details"
+                        : "Enter product details");
+
+        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        subtitle.setForeground(brown);
+        subtitle.setHorizontalAlignment(SwingConstants.CENTER);
+
+        header.add(title, BorderLayout.CENTER);
+        header.add(subtitle, BorderLayout.SOUTH);
+
+        contentPane.add(header, BorderLayout.NORTH);
+
+        // Полета за въвеждане
+        JPanel form = new JPanel(new GridLayout(5, 2, 15, 12));
+        form.setBackground(cream);
+
+        JTextField tfId = new JTextField(15);
+        JTextField tfName = new JTextField(15);
+        JTextField tfCategory = new JTextField(15);
+        JTextField tfPrice = new JTextField(15);
+        JTextField tfQty = new JTextField(15);
+
+        String[] labels = {
+                "ID", "Name", "Category", "Price", "Qty"
+        };
+
+        JTextField[] fields = {
+                tfId, tfName, tfCategory, tfPrice, tfQty
+        };
+
+        // Зареждане на текущите данни при редактиране
+        if (editing) {
+
+            TableModel model = table.getModel();
+
+            for (int i = 0; i < fields.length; i++) {
+                fields[i].setText(
+                        java.util.Objects.toString(
+                                model.getValueAt(row, i), ""));
+            }
+
+            tfId.setEditable(false);
+        }
+
+        // Оформление на полетата
+        for (int i = 0; i < labels.length; i++) {
+
+            JLabel label = new JLabel(labels[i]);
+            label.setForeground(brown);
+            label.setFont(new Font("SansSerif", Font.BOLD, 14));
+
+            fields[i].setFont(
+                    new Font("SansSerif", Font.PLAIN, 14));
+
+            fields[i].setForeground(brown);
+            fields[i].setBackground(Color.WHITE);
+
+            fields[i].setBorder(
+                    BorderFactory.createCompoundBorder(
+                            BorderFactory.createLineBorder(pink),
+                            BorderFactory.createEmptyBorder(
+                                    8, 10, 8, 10)));
+
+            form.add(label);
+            form.add(fields[i]);
+        }
+
+        if (editing) {
+            tfId.setBackground(pink);
+        }
+
+        contentPane.add(form, BorderLayout.CENTER);
+
+        // Бутон за записване
+        JButton button = new JButton(
+                editing ? "Save" : "Insert");
+
+        button.setUI(
+                new javax.swing.plaf.basic.BasicButtonUI());
+
+        button.setBackground(rose);
+        button.setForeground(Color.WHITE);
+        button.setFont(new Font("SansSerif", Font.BOLD, 14));
+        button.setOpaque(true);
+        button.setBorderPainted(false);
+        button.setFocusPainted(false);
+        button.setPreferredSize(new Dimension(100, 40));
+
+        button.addActionListener(new ActionListener() {
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+
+                try {
+
+                    int id = Integer.parseInt(tfId.getText().trim());
+                    String name = tfName.getText().trim();
+                    String category = tfCategory.getText().trim();
+                    double price = Double.parseDouble(
+                            tfPrice.getText().trim());
+                    int qty = Integer.parseInt(tfQty.getText().trim());
+
+                    if (name.isEmpty() || category.isEmpty()
+                            || name.length() > 50
+                            || category.length() > 50
+                            || !Double.isFinite(price)
+                            || price < 0 || qty < 0
+                            || id <= 0
+                            || (!editing && !Float.isFinite((float) price))) {
+
+                        JOptionPane.showMessageDialog(
+                                frame, "Please enter valid values.");
+                        return;
+                    }
+
+                    boolean success;
+
+                    if (editing) {
+                        success = updateData(
+                                id, name, category, price, qty);
+                    } else {
+                        success = insertData(
+                                id, name, category, (float) price, qty);
+                    }
+
+                    if (success) {
+                        frame.dispose();
+                        refreshTable();
+                    }
+
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(
+                            frame, "Please enter valid numbers.");
+                }
+            }
+        });
+
+        contentPane.add(button, BorderLayout.SOUTH);
+
+        frame.setContentPane(contentPane);
+        frame.pack();
+        frame.setLocationRelativeTo(null);
+        frame.setResizable(false);
+        frame.setVisible(true);
     }
 
     private static void createAndShowGUI() {
